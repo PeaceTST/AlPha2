@@ -1,6 +1,6 @@
 ﻿; ***************************************************
 ; Module::IFF
-; 02-03-2026 / PB v6.30
+; 11-05-2026 / PB v6.30
 ; Tiny module for loading IFF-ILBM or IFF-PBM images
 ; ***************************************************
 
@@ -8,8 +8,8 @@
 ; https://moddingwiki.shikadi.net/wiki/Interchange_File_Format_(IFF)
 
 DeclareModule	IFF
-	
-	#ID$			=	"26.3.2"
+
+	#ID$			=	"26.5.11"
 	#ID_NAME$	=	"IFF Module v"	+	#ID$
 
 	Macro UINT16(a)
@@ -113,8 +113,11 @@ EndDeclareModule
 Module	IFF
 
 	Procedure	UnPackBits(*bh.IFF_BMHD, *packedBits.BYTES, packedSize, rowBytes)
+
 		Protected i, j, k, v, unpackedSize, *unpackedBits.BYTES
+
 		unpackedSize = 1 + ( *bh\h * rowBytes * *bh\nPlanes )
+
 		If unpackedSize
 			*unpackedBits = AllocateMemory(unpackedSize)
 			If *unpackedBits
@@ -138,78 +141,105 @@ Module	IFF
 				Wend
 			EndIf
 		EndIf
+
 		ProcedureReturn *unpackedBits
+
 	EndProcedure
 
 	Procedure	Catch_PBM_8(*bh.IFF_BMHD, *bp.UBYTES, Array cmap.l(1))
-		Protected x, y, i
-		For y = 0 To *bh\h - 1
-			For x = 0 To *bh\w - 1
-				Plot(x, y, cMap(*bp\b[i]))
-				i + 1
+
+		Protected	x, y, i
+		Protected	w = *bh\w - 1, h = *bh\h - 1
+
+		For	y = 0 To h
+			For	x = 0 To w
+				Plot(x, y, cmap(*bp\b[i]))
+				i	+	1
 			Next
 		Next
+
 	EndProcedure
 	Procedure	Catch_PBM_24(*bh.IFF_BMHD, *bp.UBYTES)
+
 		Protected x, y, i
-		For y = 0 To *bh\h - 1
-			For x = 0 To *bh\w - 1
+		Protected	w = *bh\w - 1, h = *bh\h - 1
+
+		For	y = 0 To h
+			For	x = 0 To w
 				Plot(x, y, RGB(*bp\b[i], *bp\b[i+1], *bp\b[i+2]))
-				i + 3
+				i	+	3
 			Next
 		Next
+
 	EndProcedure
 
 	Procedure	Catch_ILBM_8(*bh.IFF_BMHD, *bp.UBYTES, rowBytes, camg.l, cmapSize.l, Array cmap.l(1))
-		Protected i, x, y, c, p, plane, mbits, mask, hbits, Dim pixels(*bh\w)
+
+		Protected	i, x, y, c, p, plane, mbits, mask, hbits, Dim pixels(*bh\w)
+		Protected	w = *bh\w - 1, h = *bh\h - 1
+
 		If camg & #camgHAM
 			hbits = 4
 			If *bh\nPlanes > 6 : hbits + 2 : EndIf
 			mbits = 8 - hbits
-			mask = ( 1 << hbits ) - 1
+			mask = (1 << hbits) - 1
 		EndIf
+
 		If camg & #camgEHB
-			For i = 0 To ( cmapSize / 3 ) - 1
+			c	=	(cmapSize / 3) - 1
+			For	i	=	0	To	c
 				cmap(i+32) = RGB(Red(cmap(i)) >> 1, Green(cmap(i)) >> 1, Blue(cmap(i)) >> 1)
 			Next
 		EndIf
-		For y = 0 To *bh\h - 1
+
+		For y = 0 To h
+
 			For plane = 0 To *bh\nPlanes - 1
-				For x = 0 To *bh\w - 1
+				For x = 0 To w
 					If *bp\b[x >> 3] & ( 128 >> ( x % 8 ) )
 						pixels(x) | ( 1 << plane )
 					EndIf
 				Next
 				*bp + rowBytes
 			Next
-			For x = 0 To *bh\w - 1
+
+			For x = 0 To w
 				If camg & #camgHAM
 					p = pixels(x)
 					Select p >> hbits
-						Case 0: c = cmap(p & mask)
-						Case 1: c = RGB(Red(c), Green(c), ( p & mask ) << mbits)
-						Case 2: c = RGB(( p & mask ) << mbits, Green(c), Blue(c))
-						Case 3: c = RGB(Red(c), ( p & mask ) << mbits, Blue(c))
+						Case 0	: c = cmap(p & mask)
+						Case 1	: c = RGB(Red(c), Green(c), ( p & mask ) << mbits)
+						Case 2	: c = RGB(( p & mask ) << mbits, Green(c), Blue(c))
+						Case 3	: c = RGB(Red(c), ( p & mask ) << mbits, Blue(c))
 					EndSelect
 				Else
 					c = cmap(pixels(x))
 				EndIf
 				Plot(x, y, c)
-				pixels(x) = 0
+				pixels(x)	=	0
 			Next
-			c = 0
+
+			;c	=	0
+
 		Next
+
 	EndProcedure
 	Procedure	Catch_ILBM_24(*bh.IFF_BMHD, *bp.UBYTES, rowBytes)
-		Protected x, y, w, h, p, plane, p0, p1, p2
+
+		Protected x, y, plane, p0, p1, p2
 		Protected Dim m(*bh\w), Dim r(*bh\w), Dim g(*bh\w), Dim b(*bh\w)
-		w = *bh\w - 1 : h = *bh\h - 1 : p = *bh\nPlanes - 1
+
+		Protected	w = *bh\w - 1, h = *bh\h - 1, p = *bh\nPlanes - 1
+
 		For x = 0 To w : m(x) = 128 >> ( x % 8 ) : Next
+
 		For y = 0 To h
 			For plane = 0 To p
+
 				p0 = 1 <<   plane
 				p1 = 1 << ( plane -  8 )
 				p2 = 1 << ( plane - 16 )
+
 				If plane < 8
 					For x = 0 To w
 						If *bp\b[x >> 3] & m(x) : r(x) | p0 : EndIf
@@ -223,13 +253,18 @@ Module	IFF
 						If *bp\b[x >> 3] & m(x) : g(x) | p1 : EndIf
 					Next
 				EndIf
+
 				*bp + rowBytes
+
 			Next
+
 			For x = 0 To w
 				Plot(x, y, RGB(r(x), g(x), b(x)))
 				r(x) = 0 : g(x) = 0 : b(x) = 0
 			Next
+
 		Next
+
 	EndProcedure
 
 	; -----------------------------------------------------------------------------------------------
@@ -253,7 +288,7 @@ Module	IFF
 	EndProcedure
 	Procedure	Catch(ID, *Memory.IFF_Header, MemSize.q, KeepAspect=#True, ResizeMode=#PB_Image_Raw)
 
-		Static	image	; must as return by a dll
+		Static	Image	; must as return by a dll
 
 		Protected i, rowBytes.w, camg.l, cmapSize.l, *bp, *eof, *bodyUnpacked
 		Protected *ck.IFF_Chunk, *bh.IFF_BMHD, *cmap.IFF_CMAP, Dim cmap.l(256)
@@ -275,7 +310,7 @@ Module	IFF
 		*eof	=	*Memory + MemSize
 		*ck	=	*Memory\chunk
 
-		image	=	#Null
+		Image	=	#Null
 
 		While *ck
 
@@ -313,11 +348,11 @@ Module	IFF
 
 					If *bp And *bh
 
-						image = CreateImage(ID, *bh\w, *bh\h, 24, #Black)
+						Image = CreateImage(ID, *bh\w, *bh\h, 24, #Black)
 
-						If image
+						If Image
 
-							If	ID	=	#PB_Any	:	ID	=	image	:	EndIf
+							If	ID	=	#PB_Any	:	ID	=	Image	:	EndIf
 
 							If StartDrawing(ImageOutput(ID))
 								Select *Memory\name
@@ -349,7 +384,7 @@ Module	IFF
 						EndIf
 					EndIf
 
-					If *bodyUnpacked
+					If	*bodyUnpacked
 						FreeMemory(*bodyUnpacked)
 					EndIf
 					Break
@@ -364,7 +399,7 @@ Module	IFF
 
 		Wend
 
-		ProcedureReturn image
+		ProcedureReturn	Image
 
 	EndProcedure
 	Procedure	Load(ID, FileName$, KeepAspect=#True, ResizeMode=#PB_Image_Raw)
@@ -401,5 +436,5 @@ Module	IFF
 
 EndModule
 ; IDE Options = PureBasic 6.30 (Windows - x86)
-; Folding = AAB5
+; Folding = BAB5
 ; CompileSourceDirectory
