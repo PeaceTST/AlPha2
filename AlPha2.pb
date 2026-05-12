@@ -1,13 +1,13 @@
 ﻿; ************************************
-; AlPha2 v2.04 by Peace^TST
-; 08.04.2026 12:03
+; AlPha2 v2.05 by Peace^TST
+; 12.05.2026 19:04
 ; Purebasic v5.72 - v6.30 (x86-x64)
 ; https://testaware.wordpress.com
 ; ************************************
 
 EnableExplicit
 
-#ID$			=	"2.04"
+#ID$			=	"2.05"
 #ID_NAME$	=	"AlPha2"
 #ID_TITLE$	=	#ID_NAME$	+	" v"	+	#ID$
 
@@ -571,8 +571,8 @@ Declare	Clip_Add(i)
 
 Global *hTopPtr	; TopList
 
-IncludePath	"..\Global\Include\Modules\"	; adpat path
-;IncludePath	"Include\Modules\"	; adpat path
+;IncludePath	"..\Global\Include\Modules\"	; adpat path
+IncludePath	"Include\Modules\"	; adpat path
 
 XIncludeFile	"GDIP_Module.pbi"
 XIncludeFile	"IFF_Module.pbi"
@@ -6921,6 +6921,5 @@ EndDataSection
 ; EnableXP
 ; SharedUCRT
 ; UseIcon = Include\Projekt.ico
-; Executable = AlPha2_x64.exe
+; Executable = AlPha2_x86.exe
 ; CompileSourceDirectory
-; Compiler = PureBasic 6.30 (Windows - x64)
